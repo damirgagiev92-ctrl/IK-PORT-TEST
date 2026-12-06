@@ -49,9 +49,10 @@ int slotCount = 0;
 int cursor = 0;
 
 bool initAutoOLED() {
-  int pairs[][2] = {{4,5}, {5,4}, {6,7}, {7,6}, {4,6}, {6,4}, {5,7}, {7,5}};
+  int pairs[][2] = {{8,9}, {9,8}, {4,3}, {3,4}, {2,3}, {3,2}, {4,5}, {5,4}};
   for (int i = 0; i < 8; i++) {
     Wire.end();
+    delay(20);
     Wire.begin(pairs[i][0], pairs[i][1]);
     if (display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) return true;
     if (display.begin(SSD1306_SWITCHCAPVCC, 0x3D)) return true;
@@ -212,11 +213,11 @@ void setup() {
   pinMode(BTN_SEL, INPUT_PULLUP);
 
   initAutoOLED();
-  IrReceiver.begin(IR_RX_PIN, DISABLE_LED_FEEDBACK);
-  IrSender.begin(IR_TX_PIN);
-
   showSplash();
   drawBruceMenu();
+
+  IrReceiver.begin(IR_RX_PIN, DISABLE_LED_FEEDBACK);
+  IrSender.begin(IR_TX_PIN);
 }
 
 void loop() {
