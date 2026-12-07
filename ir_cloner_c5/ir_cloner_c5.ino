@@ -5,9 +5,7 @@
 #include <WebServer.h>
 #include <DNSServer.h>
 #include <Preferences.h>
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEServer.h>
+#include <NimBLEDevice.h>
 #include "esp_wifi.h"
 
 // --- ТВОИ ПИНЫ ESP32-C5 SUPERMINI ---
@@ -122,7 +120,6 @@ void playBruceBootAnim() {
     oled.drawStr(28, 11, "BRUCE FIRMWARE");
 
     oled.setDrawColor(1);
-    // Плавник акулы Bruce
     oled.drawTriangle(x + 12, 24, x + 4, 38, x + 22, 38);
     oled.drawHLine(0, 39, 128);
     oled.setFont(u8g2_font_6x10_tr);
@@ -172,7 +169,6 @@ void drawMainCarousel() {
   snprintf(idxTag, sizeof(idxTag), "%d/%d", mainCursor + 1, MAIN_COUNT);
   drawHeader("BRUCE // C5", idxTag);
 
-  // Карточка режима как в оригинальном Bruce
   oled.drawRFrame(2, 17, 124, 35, 4);
   oled.drawBox(6, 21, 26, 27);
   oled.setDrawColor(0);
@@ -188,7 +184,6 @@ void drawMainCarousel() {
   oled.setFont(u8g2_font_7x13B_tr);
   oled.drawStr(37, 33, mainTitles[mainCursor]);
 
-  // Бегущая строка подзаголовка
   oled.setFont(u8g2_font_5x8_tr);
   String sub = String(mainSubs[mainCursor]);
   if (sub.length() > 16) {
@@ -441,24 +436,24 @@ void runTvBGone() {
 
 void runBleSpam() {
   showMsg("BLE SPAM", "APPLE AIRPODS", "[RX] Dlya vyhoda");
-  BLEDevice::init("BruceC5");
-  BLEAdvertising *pAdv = BLEDevice::getAdvertising();
+  NimBLEDevice::init("BruceC5");
+  NimBLEAdvertising *pAdv = NimBLEDevice::getAdvertising();
   uint8_t appleData[] = {
     0x1e,0xff,0x4c,0x00,0x07,0x19,0x07,0x0e,0x20,0x75,
     0xaa,0x30,0x01,0x00,0x00,0x45,0x12,0x12,0x12,0x00,
     0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
   };
   while (digitalRead(BTN_NEXT) == HIGH && digitalRead(BTN_SEL) == HIGH) {
-    BLEAdvertisementData advData;
+    NimBLEAdvertisementData advData;
     appleData[7] = (random(2) == 0) ? 0x0e : 0x02;
-    advData.addData(String((char*)appleData, sizeof(appleData)));
+    advData.addData(std::string((char*)appleData, sizeof(appleData)));
     pAdv->setAdvertisementData(advData);
     pAdv->start();
     delay(75);
     pAdv->stop();
     delay(20);
   }
-  BLEDevice::deinit(false);
+  NimBLEDevice::deinit(false);
   while (digitalRead(BTN_NEXT) == LOW || digitalRead(BTN_SEL) == LOW) delay(10);
 }
 
