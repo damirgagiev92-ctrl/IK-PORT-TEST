@@ -17,7 +17,11 @@
 #define OLED_SDA     8
 #define OLED_SCL     9
 
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
+// По умолчанию SH1106 (основной для жёлто-голубых 0.96"), при зажатии RXD при старте — SSD1306
+U8G2_SH1106_128X64_NONAME_F_HW_I2C oled1106(U8G2_R0, U8X8_PIN_NONE);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled1306(U8G2_R0, U8X8_PIN_NONE);
+U8G2 *oled = &oled1106;
+
 WebServer server(80);
 DNSServer dnsServer;
 Preferences prefs;
@@ -35,7 +39,6 @@ struct SavedIR {
 SavedIR slots[MAX_SLOTS];
 int slotCount = 0;
 
-// Состояния: 0=Главное меню (карусель с иконками), 1=WiFi меню, 2=IR Cloner
 int screenState = 0;
 int mainCursor = 0;
 int wifiCursor = 0;
@@ -112,19 +115,19 @@ static const unsigned char icon_info[] U8X8_PROGMEM = {
 
 void playBruceBootAnim() {
   for (int x = -40; x <= 38; x += 6) {
-    oled.clearBuffer();
-    oled.setDrawColor(1);
-    oled.drawBox(0, 0, 128, 15);
-    oled.setDrawColor(0);
-    oled.setFont(u8g2_font_6x12_tr);
-    oled.drawStr(28, 11, "BRUCE FIRMWARE");
+    oled->clearBuffer();
+    oled->setDrawColor(1);
+    oled->drawBox(0, 0, 128, 15);
+    oled->setDrawColor(0);
+    oled->setFont(u8g2_font_6x12_tr);
+    oled->drawStr(28, 11, "BRUCE FIRMWARE");
 
-    oled.setDrawColor(1);
-    oled.drawTriangle(x + 12, 24, x + 4, 38, x + 22, 38);
-    oled.drawHLine(0, 39, 128);
-    oled.setFont(u8g2_font_6x10_tr);
-    oled.drawStr(24, 54, "ESP32-C5 EDITION");
-    oled.sendBuffer();
+    oled->setDrawColor(1);
+    oled->drawTriangle(x + 12, 24, x + 4, 38, x + 22, 38);
+    oled->drawHLine(0, 39, 128);
+    oled->setFont(u8g2_font_6x10_tr);
+    oled->drawStr(24, 54, "ESP32-C5 EDITION");
+    oled->sendBuffer();
     delay(25);
   }
   delay(350);
@@ -154,112 +157,112 @@ void clearFlash() {
 }
 
 void drawHeader(const char* leftTxt, const char* rightTxt) {
-  oled.setDrawColor(1);
-  oled.drawBox(0, 0, 128, 15);
-  oled.setDrawColor(0);
-  oled.setFont(u8g2_font_6x12_tr);
-  oled.drawStr(4, 11, leftTxt);
-  oled.drawStr(124 - strlen(rightTxt) * 6, 11, rightTxt);
-  oled.setDrawColor(1);
+  oled->setDrawColor(1);
+  oled->drawBox(0, 0, 128, 15);
+  oled->setDrawColor(0);
+  oled->setFont(u8g2_font_6x12_tr);
+  oled->drawStr(4, 11, leftTxt);
+  oled->drawStr(124 - strlen(rightTxt) * 6, 11, rightTxt);
+  oled->setDrawColor(1);
 }
 
 void drawMainCarousel() {
-  oled.clearBuffer();
+  oled->clearBuffer();
   char idxTag[10];
   snprintf(idxTag, sizeof(idxTag), "%d/%d", mainCursor + 1, MAIN_COUNT);
   drawHeader("BRUCE // C5", idxTag);
 
-  oled.drawRFrame(2, 17, 124, 35, 4);
-  oled.drawBox(6, 21, 26, 27);
-  oled.setDrawColor(0);
+  oled->drawRFrame(2, 17, 124, 35, 4);
+  oled->drawBox(6, 21, 26, 27);
+  oled->setDrawColor(0);
 
   const unsigned char* ico = icon_wifi;
   if (mainCursor == 1) ico = icon_ir;
   else if (mainCursor == 2) ico = icon_tv;
   else if (mainCursor == 3) ico = icon_ble;
   else if (mainCursor == 4) ico = icon_info;
-  oled.drawXBMP(11, 26, 16, 16, ico);
+  oled->drawXBMP(11, 26, 16, 16, ico);
 
-  oled.setDrawColor(1);
-  oled.setFont(u8g2_font_7x13B_tr);
-  oled.drawStr(37, 33, mainTitles[mainCursor]);
+  oled->setDrawColor(1);
+  oled->setFont(u8g2_font_7x13B_tr);
+  oled->drawStr(37, 33, mainTitles[mainCursor]);
 
-  oled.setFont(u8g2_font_5x8_tr);
+  oled->setFont(u8g2_font_5x8_tr);
   String sub = String(mainSubs[mainCursor]);
   if (sub.length() > 16) {
     String loopSub = sub + "   ";
     int pos = scrollOffset % loopSub.length();
     String vis = loopSub.substring(pos) + loopSub.substring(0, pos);
-    oled.drawStr(37, 46, vis.substring(0, 16).c_str());
+    oled->drawStr(37, 46, vis.substring(0, 16).c_str());
   } else {
-    oled.drawStr(37, 46, sub.c_str());
+    oled->drawStr(37, 46, sub.c_str());
   }
 
-  oled.setFont(u8g2_font_6x10_tr);
-  oled.drawStr(4, 62, "[RX] NEXT");
-  oled.drawStr(74, 62, "[TX] OPEN");
-  oled.sendBuffer();
+  oled->setFont(u8g2_font_6x10_tr);
+  oled->drawStr(4, 62, "[RX] NEXT");
+  oled->drawStr(74, 62, "[TX] OPEN");
+  oled->sendBuffer();
 }
 
 void drawWifiMenu() {
-  oled.clearBuffer();
+  oled->clearBuffer();
   drawHeader("WIFI 2.4/5G", "BRUCE");
   for (int i = 0; i < WIFI_COUNT; i++) {
     int y = 17 + i * 11;
     if (i == wifiCursor) {
-      oled.drawBox(2, y, 124, 11);
-      oled.setDrawColor(0);
-      oled.setFont(u8g2_font_6x10_tr);
-      oled.drawStr(6, y + 9, wifiTitles[i]);
-      oled.setDrawColor(1);
+      oled->drawBox(2, y, 124, 11);
+      oled->setDrawColor(0);
+      oled->setFont(u8g2_font_6x10_tr);
+      oled->drawStr(6, y + 9, wifiTitles[i]);
+      oled->setDrawColor(1);
     } else {
-      oled.setFont(u8g2_font_6x10_tr);
-      oled.drawStr(6, y + 9, wifiTitles[i]);
+      oled->setFont(u8g2_font_6x10_tr);
+      oled->drawStr(6, y + 9, wifiTitles[i]);
     }
   }
-  oled.sendBuffer();
+  oled->sendBuffer();
 }
 
 void drawIrMenu() {
-  oled.clearBuffer();
+  oled->clearBuffer();
   char tag[10];
   snprintf(tag, sizeof(tag), "[%d/%d]", slotCount, MAX_SLOTS);
   drawHeader("IR CLONER", tag);
 
-  oled.drawRFrame(2, 18, 124, 34, 4);
+  oled->drawRFrame(2, 18, 124, 34, 4);
   if (irCursor == 0) {
-    oled.setFont(u8g2_font_10x20_tr);
-    oled.drawStr(28, 42, "ZAPISAT");
+    oled->setFont(u8g2_font_10x20_tr);
+    oled->drawStr(28, 42, "ZAPISAT");
   } else {
     int idx = irCursor - 1;
-    oled.drawBox(6, 22, 24, 26);
-    oled.setDrawColor(0);
-    oled.setFont(u8g2_font_10x20_tr);
+    oled->drawBox(6, 22, 24, 26);
+    oled->setDrawColor(0);
+    oled->setFont(u8g2_font_10x20_tr);
     char numBuf[4];
     snprintf(numBuf, sizeof(numBuf), "%d", irCursor);
-    oled.drawStr(13, 42, numBuf);
+    oled->drawStr(13, 42, numBuf);
 
-    oled.setDrawColor(1);
-    oled.setFont(u8g2_font_9x15B_tr);
-    oled.drawStr(36, 35, slots[idx].title);
-    oled.setFont(u8g2_font_6x10_tr);
-    oled.drawStr(36, 47, slots[idx].sub);
+    oled->setDrawColor(1);
+    oled->setFont(u8g2_font_9x15B_tr);
+    oled->drawStr(36, 35, slots[idx].title);
+    oled->setFont(u8g2_font_6x10_tr);
+    oled->drawStr(36, 47, slots[idx].sub);
   }
 
-  oled.setFont(u8g2_font_6x10_tr);
-  oled.drawStr(4, 62, "[RX]NEXT");
-  oled.drawStr(68, 62, "[TX]FIRE/BACK");
-  oled.sendBuffer();
+  oled->setFont(u8g2_font_6x10_tr);
+  oled->drawStr(4, 62, "[RX]NEXT");
+  oled->drawStr(68, 62, "[TX]FIRE/BACK");
+  oled->sendBuffer();
 }
 
 void showMsg(const char* hdr, const char* big, const char* small) {
-  oled.clearBuffer();
+  oled->clearBuffer();
   drawHeader(hdr, "BRUCE");
-  oled.setFont(u8g2_font_9x15B_tr);
-  oled.drawStr(6, 38, big);
-  oled.setFont(u8g2_font_6x10_tr);
-  oled.drawStr(6, 55, small);
-  oled.sendBuffer();
+  oled->setFont(u8g2_font_9x15B_tr);
+  oled->drawStr(6, 38, big);
+  oled->setFont(u8g2_font_6x10_tr);
+  oled->drawStr(6, 55, small);
+  oled->sendBuffer();
 }
 
 void runWifiScanner() {
@@ -273,7 +276,7 @@ void runWifiScanner() {
   }
   int idx = 0;
   while (true) {
-    oled.clearBuffer();
+    oled->clearBuffer();
     char cnt[12];
     snprintf(cnt, sizeof(cnt), "%d/%d", idx + 1, n);
     drawHeader("WIFI LIST", cnt);
@@ -287,12 +290,12 @@ void runWifiScanner() {
     const char* band = (ch > 14) ? "5G" : "2.4G";
     snprintf(info, sizeof(info), "CH:%d (%s) %ddBm", ch, band, WiFi.RSSI(idx));
 
-    oled.setFont(u8g2_font_7x13B_tr);
-    oled.drawStr(4, 34, ssid.c_str());
-    oled.setFont(u8g2_font_6x10_tr);
-    oled.drawStr(4, 48, info);
-    oled.drawStr(4, 62, "[RX]NEXT  [TX]EXIT");
-    oled.sendBuffer();
+    oled->setFont(u8g2_font_7x13B_tr);
+    oled->drawStr(4, 34, ssid.c_str());
+    oled->setFont(u8g2_font_6x10_tr);
+    oled->drawStr(4, 48, info);
+    oled->drawStr(4, 62, "[RX]NEXT  [TX]EXIT");
+    oled->sendBuffer();
 
     if (digitalRead(BTN_NEXT) == LOW) {
       delay(40);
@@ -494,6 +497,7 @@ String buildHtml() {
 }
 
 void setup() {
+  Serial.begin(115200);
   pinMode(BTN_VGND, OUTPUT);
   digitalWrite(BTN_VGND, LOW);
   pinMode(BTN_NEXT, INPUT_PULLUP);
@@ -503,9 +507,35 @@ void setup() {
   if (slotCount > 0) irCursor = 1;
 
   Wire.begin(OLED_SDA, OLED_SCL);
-  oled.setI2CAddress(0x3C * 2);
-  oled.begin();
-  oled.setContrast(255);
+
+  // Автопоиск адреса OLED на шине I2C (0x3C или 0x3D) и вывод в Monitor
+  uint8_t foundAddr = 0x3C;
+  Wire.beginTransmission(0x3C);
+  if (Wire.endTransmission() == 0) {
+    foundAddr = 0x3C;
+    Serial.println("OLED FOUND: 0x3C");
+  } else {
+    Wire.beginTransmission(0x3D);
+    if (Wire.endTransmission() == 0) {
+      foundAddr = 0x3D;
+      Serial.println("OLED FOUND: 0x3D");
+    } else {
+      Serial.println("OLED NOT FOUND ON 8/9!");
+    }
+  }
+
+  // Если при включении зажата кнопка RXD — переключаем на SSD1306 (по умолчанию SH1106)
+  if (digitalRead(BTN_NEXT) == LOW) {
+    oled = &oled1306;
+    Serial.println("DRIVER: SSD1306");
+  } else {
+    oled = &oled1106;
+    Serial.println("DRIVER: SH1106");
+  }
+
+  oled->setI2CAddress(foundAddr * 2);
+  oled->begin();
+  oled->setContrast(255);
 
   playBruceBootAnim();
   drawMainCarousel();
