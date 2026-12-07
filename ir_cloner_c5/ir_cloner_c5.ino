@@ -446,7 +446,7 @@ void runBleSpam() {
   while (digitalRead(BTN_NEXT) == HIGH && digitalRead(BTN_SEL) == HIGH) {
     NimBLEAdvertisementData advData;
     appleData[7] = (random(2) == 0) ? 0x0e : 0x02;
-    advData.addData(std::string((char*)appleData, sizeof(appleData)));
+    advData.addData(appleData, sizeof(appleData));
     pAdv->setAdvertisementData(advData);
     pAdv->start();
     delay(75);
