@@ -24,7 +24,7 @@ jobs:
 
       - name: Compile Sketch
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32c5:PartitionScheme=huge_app --output-dir ./build ir_cloner_c5
+          arduino-cli compile --fqbn esp32:esp32:esp32c5:PartitionScheme=huge_app,PSRAM=disabled,CDCOnBoot=cdc --output-dir ./build ir_cloner_c5
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v4
