@@ -20,7 +20,7 @@ jobs:
           URL="https://""espressif.github.io/arduino-esp32/package_esp32_index.json"
           arduino-cli core update-index --additional-urls "$URL"
           arduino-cli core install esp32:esp32 --additional-urls "$URL"
-          arduino-cli lib install "IRremote" "U8g2"
+          arduino-cli lib install "IRremote" "U8g2" "NimBLE-Arduino"
 
       - name: Compile Sketch
         run: |
