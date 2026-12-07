@@ -6,11 +6,6 @@
 #include <NimBLEDevice.h>
 #include "esp_wifi.h"
 
-// Разрешаем отправку сырых 802.11 кадров (Deauth / Beacon) в драйвере ESP32
-extern "C" int ieee80211_raw_frame_sanity_check(int32_t arg, int32_t arg2, int32_t arg3) {
-  return 0;
-}
-
 // --- ПИНЫ ESP32-C5 SUPERMINI ---
 #define IR_RX_PIN    1
 #define IR_TX_PIN    0
@@ -113,6 +108,7 @@ void stopAllAttacks() {
   }
   activeMode = "IDLE";
 }
+
 void recordSignal() {
   stopAllAttacks();
   if (slotCount >= MAX_SLOTS) {
@@ -167,7 +163,6 @@ void runTvBGone() {
   }
   lastStatus = "TV-B-GONE: ATAKOVANO 10 BRENDOV TV!";
 }
-
 String scanWifiJson() {
   int n = WiFi.scanNetworks();
   String res = "[";
@@ -286,18 +281,17 @@ function scanWifi(){
   b.innerHTML='<div style="color:#ff6a00">Skaniruyu 2.4GHz + 5GHz...</div>';
   fetch('/scan').then(r=>r.json()).then(d=>{
     if(!d.length){b.innerHTML='Setey ne naydeno';return;}
-b.innerHTML=d.map(function(n){return ""+n.ssid+"
-"+n.band+" CH:"+n.ch+" ("+n.rssi+"dBm)DEAUTH";}).join('');
-});
+    b.innerHTML=d.map(function(n){return "<div class='net'><div><b>"+n.ssid+"</b><br><span style='color:#8e8e98'>"+n.band+" CH:"+n.ch+" ("+n.rssi+"dBm)</span></div><a class='d-btn' href='/deauth?bssid="+n.bssid+"&ch="+n.ch+"&ssid="+encodeURIComponent(n.ssid)+"'>DEAUTH</a></div>";}).join('');
+  });
 }
 setInterval(function(){
-fetch('/stat').then(r=>r.text()).then(t=>{
-const el=document.getElementById('pkts');
-if(el) el.innerText=t;
-}).catch(()=>{});
+  fetch('/stat').then(r=>r.text()).then(t=>{
+    const el=document.getElementById('pkts');
+    if(el) el.innerText=t;
+  }).catch(()=>{});
 }, 1500);
-)rawliteral";
-return h;
+</script></body></html>)rawliteral";
+  return h;
 }
 void parseBssid(const String &str, uint8_t *mac) {
   int values[6];
