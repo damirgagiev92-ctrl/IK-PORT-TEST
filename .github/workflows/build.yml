@@ -15,25 +15,28 @@ jobs:
       - name: Setup Arduino CLI
         uses: arduino/setup-arduino-cli@v2
 
-      - name: Install ESP32 Core & Libraries
+      - name: Install ESP32 Core (Version 3.0.0)
         run: |
-          URL="https://""espressif.github.io/arduino-esp32/package_esp32_index.json"
+          URL="https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
           arduino-cli core update-index --additional-urls "$URL"
-          arduino-cli core install esp32:esp32 --additional-urls "$URL"
+          # Ставим версию ядра 3.0.0 (самая стабильная для C5 с вашим патчем)
+          arduino-cli core install esp32:esp32@3.0.0 --additional-urls "$URL"
           arduino-cli lib install "IRremote" "U8g2" "NimBLE-Arduino"
 
       - name: Patch libnet80211
         run: |
           echo "Поиск и замена libnet80211.a..."
-          # Находим в системе все файлы с таким именем и заменяем их на наш
-          # 2>/dev/null нужен, чтобы не было ошибок доступа к системным папкам
-          # || true не дает шагу упасть, если вдруг ничего не найдено
-          find / -name "libnet80211.a" -exec cp libnet80211.a {} \; 2>/dev/null || true
+          # Ищем папку, куда установилось ядро
+          ESP32_PATH="$HOME/.arduino15/packages/esp32/hardware/esp32/3.0.0"
+          
+          # Заменяем файлы во всех найденных директориях lib (на всякий случай)
+          find "$ESP32_PATH" -name "libnet80211.a" -exec cp libnet80211.a {} \; || true
           echo "Замена завершена."
 
       - name: Compile Sketch
         run: |
-          arduino-cli compile --fqbn esp32:esp32:esp32c5:PartitionScheme=huge_app,PSRAM=disabled,CDCOnBoot=cdc --output-dir ./build ir_cloner_c5
+          # Компилируем проект. Указываем папку с .ino файлом
+          arduino-cli compile --fqbn esp32:esp32:esp32c5 --output-dir ./build ir_cloner_c5
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v4
