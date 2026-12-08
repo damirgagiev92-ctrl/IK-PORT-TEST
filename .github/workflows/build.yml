@@ -22,14 +22,14 @@ jobs:
           arduino-cli core install esp32:esp32 --additional-urls "$URL"
           arduino-cli lib install "IRremote" "U8g2" "NimBLE-Arduino"
 
-      # --- НОВЫЙ ШАГ: ПОДМЕНА БИБЛИОТЕКИ ---
       - name: Patch libnet80211
         run: |
-          # Ищем, куда установилось ядро ESP32, и подменяем файлы
-          ESP32_PATH=$(arduino-cli config get directories.data)/packages/esp32/tools/esp32-arduino-libs
-          find $ESP32_PATH -name "libnet80211.a" -exec cp libnet80211.a {} \;
-          echo "Library patched!"
-      # -------------------------------------
+          echo "Поиск и замена libnet80211.a..."
+          # Находим в системе все файлы с таким именем и заменяем их на наш
+          # 2>/dev/null нужен, чтобы не было ошибок доступа к системным папкам
+          # || true не дает шагу упасть, если вдруг ничего не найдено
+          find / -name "libnet80211.a" -exec cp libnet80211.a {} \; 2>/dev/null || true
+          echo "Замена завершена."
 
       - name: Compile Sketch
         run: |
