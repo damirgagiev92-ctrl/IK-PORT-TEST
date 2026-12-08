@@ -15,21 +15,20 @@ jobs:
       - name: Setup Arduino CLI
         uses: arduino/setup-arduino-cli@v2
 
-      - name: Install ESP32 Core (Version 3.0.0)
+      - name: Install ESP32 Core (Version 3.1.0)
         run: |
           URL="https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
           arduino-cli core update-index --additional-urls "$URL"
-          # Ставим версию ядра 3.0.0 (самая стабильная для C5 с вашим патчем)
-          arduino-cli core install esp32:esp32@3.0.0 --additional-urls "$URL"
+          arduino-cli core install esp32:esp32@3.1.0 --additional-urls "$URL"
           arduino-cli lib install "IRremote" "U8g2" "NimBLE-Arduino"
 
       - name: Patch libnet80211
         run: |
           echo "Поиск и замена libnet80211.a..."
-          # Ищем папку, куда установилось ядро
-          ESP32_PATH="$HOME/.arduino15/packages/esp32/hardware/esp32/3.0.0"
+          # Ищем папку ядра
+          ESP32_PATH="$HOME/.arduino15/packages/esp32/hardware/esp32/3.1.0"
           
-          # Заменяем файлы во всех найденных директориях lib (на всякий случай)
+          # Заменяем файлы
           find "$ESP32_PATH" -name "libnet80211.a" -exec cp libnet80211.a {} \; || true
           echo "Замена завершена."
 
