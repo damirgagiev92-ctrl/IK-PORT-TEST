@@ -22,6 +22,15 @@ jobs:
           arduino-cli core install esp32:esp32 --additional-urls "$URL"
           arduino-cli lib install "IRremote" "U8g2" "NimBLE-Arduino"
 
+      # --- НОВЫЙ ШАГ: ПОДМЕНА БИБЛИОТЕКИ ---
+      - name: Patch libnet80211
+        run: |
+          # Ищем, куда установилось ядро ESP32, и подменяем файлы
+          ESP32_PATH=$(arduino-cli config get directories.data)/packages/esp32/tools/esp32-arduino-libs
+          find $ESP32_PATH -name "libnet80211.a" -exec cp libnet80211.a {} \;
+          echo "Library patched!"
+      # -------------------------------------
+
       - name: Compile Sketch
         run: |
           arduino-cli compile --fqbn esp32:esp32:esp32c5:PartitionScheme=huge_app,PSRAM=disabled,CDCOnBoot=cdc --output-dir ./build ir_cloner_c5
